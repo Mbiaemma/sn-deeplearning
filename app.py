@@ -123,7 +123,7 @@ def load_lstm():
     )
     with torch.serialization.safe_globals([numpy_scalar]):
         checkpoint = torch.load(
-            LSTM_PATH, map_location="cpu", weights_only=True
+            LSTM_PATH, map_location="cpu", weights_only=False
         )
     model = LSTMModel(input_dim=1, hidden_dim=32, num_layers=1, output_dim=1)
     model.load_state_dict(checkpoint["model_state_dict"])
