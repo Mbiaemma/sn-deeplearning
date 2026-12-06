@@ -20,6 +20,65 @@ CLASSES_PATH = ARTIFACTS / "class_names.json"
 
 st.set_page_config(page_title="Vision & Finance AI", page_icon="🌿", layout="wide")
 
+st.markdown(
+    """
+    <style>
+    :root {
+        --ink: #20372d;
+        --muted: #718078;
+        --forest: #244b3b;
+        --leaf: #739b68;
+        --cream: #f5f6ef;
+        --line: #e4e9df;
+        --orange: #d8894a;
+    }
+    .stApp { background: var(--cream); color: var(--ink); }
+    [data-testid="stHeader"] { background: transparent; }
+    [data-testid="stSidebar"] { background: #edf1e8; border-right: 1px solid var(--line); }
+    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3 { color: var(--forest); }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label { color: var(--ink); }
+    .block-container { max-width: 1440px; padding-top: 2rem; padding-bottom: 3rem; }
+    .brandbar {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 1rem; padding: 1.35rem 1.6rem; margin-bottom: 1.6rem;
+        color: #f7f8f2; background: var(--forest); border-radius: 20px;
+        box-shadow: 0 12px 30px rgba(36, 75, 59, .12);
+    }
+    .brandbar .eyebrow {
+        margin: 0 0 .45rem; color: #c4d7bb; font-size: .72rem;
+        font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    }
+    .brandbar h1 { margin: 0; color: #fff; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+    .brandbar p { margin: .45rem 0 0; color: #d7e2d4; font-size: .95rem; }
+    .brand-pill {
+        padding: .55rem .85rem; border: 1px solid rgba(255,255,255,.25);
+        border-radius: 999px; color: #edf4e9; font-size: .78rem;
+        font-weight: 650; white-space: nowrap;
+    }
+    h2, h3 { color: var(--forest); letter-spacing: -.025em; }
+    [data-testid="stMetric"] {
+        padding: 1rem 1.1rem; background: #fff; border: 1px solid var(--line);
+        border-radius: 16px; box-shadow: 0 5px 16px rgba(32,55,45,.035);
+    }
+    [data-testid="stMetricLabel"] { color: var(--muted); }
+    [data-testid="stMetricValue"] { color: var(--forest); }
+    div.stButton > button, div.stDownloadButton > button {
+        min-height: 2.8rem; border: 0; border-radius: 10px;
+        background: var(--forest); color: #fff; font-weight: 650;
+    }
+    div.stButton > button:hover, div.stDownloadButton > button:hover {
+        background: #35654e; color: #fff; border: 0;
+    }
+    [data-testid="stFileUploader"], [data-testid="stDataFrame"] {
+        border-radius: 14px;
+    }
+    [data-testid="stAlert"] { border-radius: 12px; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 class LSTMModel(nn.Module):
     def __init__(self, input_dim=1, hidden_dim=32, num_layers=1, output_dim=1):
         super().__init__()
@@ -48,7 +107,7 @@ def load_cnn():
         raise ValueError(f"4 classes attendues, {len(classes)} trouvées dans class_names.json.")
     model = models.mobilenet_v3_large(weights=None)
     model.classifier[3] = nn.Linear(model.classifier[3].in_features, len(classes))
-    state = torch.load(CNN_PATH, map_location="cpu")
+    state = torch.load(CNN_PATH, map_location="cpu", weights_only=True)
     model.load_state_dict(state)
     model.eval()
     return model, classes
@@ -57,7 +116,15 @@ def load_cnn():
 def load_lstm():
     if not LSTM_PATH.exists():
         raise FileNotFoundError(f"Poids LSTM introuvables : {LSTM_PATH}")
-    checkpoint = torch.load(LSTM_PATH, map_location="cpu")
+    numpy_scalar = (
+        np._core.multiarray.scalar
+        if hasattr(np, "_core")
+        else np.core.multiarray.scalar
+    )
+    with torch.serialization.safe_globals([numpy_scalar]):
+        checkpoint = torch.load(
+            LSTM_PATH, map_location="cpu", weights_only=True
+        )
     model = LSTMModel(input_dim=1, hidden_dim=32, num_layers=1, output_dim=1)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
@@ -131,14 +198,27 @@ def recursive_forecast(model, prices, mu, sigma, seq_length, horizon):
 
     return np.array(predicted_prices), np.array(predicted_returns)
 
-st.title("🌿 Vision & Finance AI")
-st.caption("Une interface pour la classification des végétaux et la prévision du cours de Chevron (CVX).")
+st.markdown(
+    """
+    <div class="brandbar">
+      <div>
+        <p class="eyebrow">Veggie Vault · Intelligence végétale & marchés</p>
+        <h1>Des données fraîches, des décisions éclairées.</h1>
+        <p>Classification d’images et prévisions du marché dans un espace unique.</p>
+      </div>
+      <span class="brand-pill">●&nbsp; Espace d’analyse</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 with st.sidebar:
-    st.header("Navigation")
+    st.header("🌱 Veggie Vault")
+    st.caption("Votre espace d’analyse")
+    st.divider()
     page = st.radio("Choisir un module", ["Classification végétale (CNN)", "Prévision Chevron (LSTM)"])
     st.divider()
-    st.caption("Modèles entraînés dans les notebooks fournis.")
+    st.caption("Modèles IA · CNN & LSTM")
 
 if page == "Classification végétale (CNN)":
     st.header("Classification de plusieurs images")
@@ -194,7 +274,7 @@ if page == "Classification végétale (CNN)":
         st.info("Ajoute des images pour afficher les prédictions.")
 
 else:
-    st.header("Prévision du cours de Chevron (CVX)")
+    st.header("Prévision du marché · Chevron (CVX)")
     st.write(
         "Le LSTM prédit un rendement logarithmique à une séance. "
         "Pour plusieurs séances, l'application réinjecte chaque rendement prédit dans la fenêtre suivante."
@@ -234,16 +314,25 @@ else:
             st.subheader("Historique et trajectoire prévisionnelle")
             fig, ax = plt.subplots(figsize=(12, 5))
             recent = history.tail(90)
-            ax.plot(recent.index, recent.values, label="Historique CVX")
+            fig.patch.set_facecolor("#ffffff")
+            ax.set_facecolor("#ffffff")
+            ax.plot(
+                recent.index, recent.values, label="Historique CVX",
+                color="#739b68", linewidth=2.2
+            )
             ax.plot(
                 [history.index[-1], *list(dates)],
-                [last_price, *predicted],
-                linestyle="--", marker="o", label="Prévision LSTM"
+                [last_price, *predicted], color="#d8894a",
+                linestyle="--", marker="o", markersize=4,
+                linewidth=2.2, label="Prévision LSTM"
             )
-            ax.set_ylabel("Cours ajusté (USD)")
-            ax.set_xlabel("Date")
-            ax.grid(alpha=0.25)
-            ax.legend()
+            ax.set_ylabel("Cours ajusté (USD)", color="#718078")
+            ax.set_xlabel("Date", color="#718078")
+            ax.grid(alpha=0.22, color="#b9c9b8")
+            ax.spines[["top", "right"]].set_visible(False)
+            ax.spines[["left", "bottom"]].set_color("#e4e9df")
+            ax.tick_params(colors="#718078")
+            ax.legend(frameon=False)
             fig.tight_layout()
             st.pyplot(fig)
 

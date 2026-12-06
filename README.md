@@ -26,6 +26,8 @@ Depuis Google Drive / Colab, copie les deux artefacts créés par les notebooks 
 Le CNN est chargé comme un `state_dict` MobileNetV3 Large. Dans le notebook végétal, `final_model = model_mobilenet` : il faut donc bien exporter le poids de ce modèle, et non ceux de ResNet/EfficientNet/ConvNeXt.
 
 Le checkpoint LSTM doit contenir `model_state_dict`, `mu`, `sigma` et `seq_length`, comme dans le notebook CVX.
+Le chargement conserve le mode sécurisé `weights_only=True` de PyTorch et autorise explicitement le scalaire NumPy
+utilisé par les métadonnées du checkpoint. N'utilise que des checkpoints issus d'une source de confiance.
 
 ## 3. Créer la liste exacte des classes CNN
 
